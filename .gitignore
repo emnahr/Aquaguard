@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example, ignore real .env)
+.env
+.env.local
+.env.*.local
+
+# Production build & logs
+dist/
+build/
+*.log
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
