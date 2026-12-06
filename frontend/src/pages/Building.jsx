@@ -1,9 +1,6 @@
-import { useMemo } from "react";
 import { Gauge, Layers, ShieldAlert } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
-import useAuth from "../hooks/useAuth";
 import useBuilding from "../hooks/useBuilding";
-import { etatBatiment } from "../engine/selecteurs";
 import { ETAT_ALIM, nombre, trierAlertes } from "../utils";
 import { carte } from "../styles";
 import Pastille from "../components/Pastille";
@@ -13,10 +10,9 @@ import CourbeLive from "../components/CourbeLive";
 import CarteStat from "../components/CarteStat";
 
 function Building({ onResoudre }) {
-  const { user } = useAuth();
   const { etat, prendre } = useBuilding();
   const { notifier } = useOutletContext();
-  const b = useMemo(() => etatBatiment(etat), [etat]);
+  const b = etat.b; // déjà calculé par BuildingProvider à partir de /api/building
   const alim = ETAT_ALIM[b.alimentation.mode];
   const enTete = trierAlertes(b.actives).slice(0, 3);
 
@@ -51,7 +47,7 @@ function Building({ onResoudre }) {
             alerte={a}
             peutAgir
             onPrendre={(id) => {
-              prendre(id, user.nom);
+              prendre(id);
               notifier("Alerte prise en charge");
             }}
             onResoudre={onResoudre}

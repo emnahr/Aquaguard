@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { btn, btnSecondaire, champ } from "../styles";
-import { COMPTES_DEMO } from "../data/seed";
 
 // Le formulaire porte son état, sa validation et son envoi ; le parent ne reçoit que onConnecter(email, mdp)
 function FormulaireConnexion({ onConnecter, children }) {
@@ -41,16 +40,7 @@ function FormulaireConnexion({ onConnecter, children }) {
         <button className={btn} disabled={charge}>{charge ? "Connexion…" : "Se connecter"}</button>
       </form>
       {children}
-      <div className="mt-6 border-t border-ligne pt-4">
-        <p className="mb-2 text-sm font-medium text-doux">Comptes de démonstration</p>
-        <div className="flex flex-wrap gap-2">
-          {COMPTES_DEMO.map((c) => (
-            <button key={c.email} type="button" className={btnSecondaire} onClick={() => entrer(c.email, c.mdp)}>
-              {c.libelle}
-            </button>
-          ))}
-        </div>
-      </div>
+      
     </>
   );
 }

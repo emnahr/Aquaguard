@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import useAuth from "../hooks/useAuth";
 import useBuilding from "../hooks/useBuilding";
 import FiltresAlertes from "../components/FiltresAlertes";
 import LigneAlerte from "../components/LigneAlerte";
 import { carte } from "../styles";
 import { filtrerAlertes, trierAlertes } from "../utils";
 
+
 function Alerts({ onResoudre }) {
-  const { user } = useAuth();
   const { etat, prendre } = useBuilding();
   const { notifier } = useOutletContext();
   const [statut, setStatut] = useState("en_cours");
@@ -37,7 +36,7 @@ function Alerts({ onResoudre }) {
             detail
             peutAgir
             onPrendre={(id) => {
-              prendre(id, user.nom);
+              prendre(id);
               notifier("Alerte prise en charge");
             }}
             onResoudre={onResoudre}
