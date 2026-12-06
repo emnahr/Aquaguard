@@ -49,3 +49,33 @@ export const getBuilding = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+
+export const getSeries = async (req, res) => {
+  try {
+    const n = Math.min(Math.max(parseInt(req.query.n) || 240, 1), 500);
+    const b = await Building.findById(req.user.buildingId).lean();
+    if (!b) return res.status(404).json({ message: "Bâtiment introuvable." });
+
+    let capteurs = await Sensor.find({ buildingId: b._id }).lean();
+    if (req.user.role === "resident")
+      capteurs = capteurs.filter((s) => s.zone === "entree" || s.etage === req.user.etage);
+
+    const lignes = new Map();
+    await Promise.all(
+      capteurs.map(async (s) => {
+        const cle = s.zone === "entree" ? "P0" : "F" + s.etage;
+        const rels = await Reading.find({ sensorId: s._id }).sort({ ts: -1 }).limit(n).lean();
+        for (const r of rels) {
+          const t = new Date(r.ts).getTime();
+          if (!lignes.has(t)) lignes.set(t, { ts: t, base: baseAt(b.settings, t) ?? null });
+          lignes.get(t)[cle] = r.value;
+        }
+      })
+    );
+    const serie = [...lignes.values()].sort((x, y) => x.ts - y.ts).slice(-n);
+    res.json({ serie });
+  } catch (err) {
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};

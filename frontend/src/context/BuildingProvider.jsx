@@ -3,7 +3,8 @@ import { BuildingContext } from "./BuildingContext";
 import useAuth from "../hooks/useAuth";
 import { requete } from "../api/client";
 
-const INTERVALLE = 3000; // rafraîchissement régulier (setInterval), comme la bannière du TP2
+const INTERVALLE = 2000; // rafraîchissement régulier (setInterval), comme la bannière du TP2
+const POINTS = 240; // 240 relevés de 10 s = 40 minutes virtuelles de courbe
 
 // Valeur de départ : les pages peuvent s'afficher avant la première réponse du serveur
 const VIDE = {
@@ -17,6 +18,8 @@ const VIDE = {
 };
 
 const ms = (d) => (d ? new Date(d).getTime() : null);
+// HH:MM (heure de Tunis, UTC+1) d'un horodatage
+const hhmm = (ts) => new Date(ts + 3600000).toISOString().slice(11, 16);
 
 // Le serveur renvoie _id, des dates ISO et des utilisateurs peuplés ; les composants attendent id, des ms et des noms
 const adapter = (a) => ({
@@ -36,7 +39,11 @@ export default function BuildingProvider({ children }) {
 
   const charger = useCallback(async () => {
     try {
-      const [bat, al] = await Promise.all([requete("/api/building"), requete("/api/alerts")]);
+      const [bat, al, se] = await Promise.all([
+        requete("/api/building"),
+        requete("/api/alerts"),
+        requete(`/api/building/series?n=${POINTS}`), // l'historique vient du serveur : rafales et baisses ne sont jamais ratées
+      ]);
       const alertes = al.alerts.map(adapter);
 
       let derniere = null;
@@ -49,20 +56,15 @@ export default function BuildingProvider({ children }) {
         dernier["F" + e.etage] = e.debit;
         detecteurs["F" + e.etage] = { mode: e.mode };
       }
-      const maintenant = Date.now();
-      const point = {
-        heure: new Date(maintenant).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        ...dernier,
-        base: bat.alimentation.base,
-      };
+      const serie = se.serie.map((r) => ({ ...r, heure: hhmm(r.ts) }));
 
       setEtat((p) => ({
-        ts: maintenant,
+        ts: serie.length ? serie[serie.length - 1].ts : Date.now(), // heure virtuelle du dernier relevé
         alertes,
         derniereAlerte: derniere ? { id: derniere.id } : p.derniereAlerte,
         detecteurs: { ...VIDE.detecteurs, ...detecteurs },
         dernier,
-        serie: [...p.serie, point].slice(-60), // les 60 derniers points
+        serie,
         b: {
           alimentation: bat.alimentation,
           etages: bat.etages.map((e) => ({ n: e.etage, debit: e.debit, mode: e.mode, alertes: e.alertes })),
