@@ -26,7 +26,6 @@ function Accueil() {
 
 // La modale de résolution est partagée par /building et /alerts
 function Espace() {
-  const { user } = useAuth();
   const { resoudre } = useBuilding();
   const [aResoudre, setAResoudre] = useState(null);
   const staff = ["concierge", "admin"];
@@ -46,8 +45,8 @@ function Espace() {
         <ModaleResolution
           alerte={aResoudre}
           onFermer={() => setAResoudre(null)}
-          onConfirmer={(id, note) => {
-            resoudre(id, user.nom, note);
+          onConfirmer={async (id, note) => {
+            await resoudre(id, note);
             setAResoudre(null);
           }}
         />
